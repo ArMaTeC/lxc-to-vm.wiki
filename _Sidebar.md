@@ -23,7 +23,7 @@
 
 ---
 
-**Quick Links**
+### Quick Links
 
 - [GitHub Repository](https://github.com/ArMaTeC/lxc-to-vm)
 - [Report Issue](https://github.com/ArMaTeC/lxc-to-vm/issues)
