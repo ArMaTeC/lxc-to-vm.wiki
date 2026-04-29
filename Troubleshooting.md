@@ -9,11 +9,15 @@ Common issues and solutions for the Proxmox LXC ↔️ VM Converter suite.
 1. [General Issues](#general-issues)
 2. [lxc-to-vm.sh Issues](#lxc-to-vmsh-issues)
 3. [vm-to-lxc.sh Issues](#vm-to-lxcsh-issues)
-4. [Network Issues](#network-issues)
-5. [Disk/Storage Issues](#diskstorage-issues)
-6. [Permission Issues](#permission-issues)
-7. [Debug Mode](#debug-mode)
-8. [Getting Help](#getting-help)
+4. [expand-lxc.sh Issues](#expand-lxcsh-issues)
+5. [expand-vm.sh Issues](#expand-vmsh-issues)
+6. [shrink-vm.sh Issues](#shrink-vmsh-issues)
+7. [clone-replace-disk.sh Issues](#clone-replace-disksh-issues)
+8. [Network Issues](#network-issues)
+9. [Disk/Storage Issues](#diskstorage-issues)
+10. [Permission Issues](#permission-issues)
+11. [Debug Mode](#debug-mode)
+12. [Getting Help](#getting-help)
 
 ---
 
@@ -326,6 +330,177 @@ echo "nbd" >> /etc/modules
 
 ---
 
+## expand-lxc.sh Issues
+
+### Container size did not change after expansion
+
+**Symptoms:** `expand-lxc.sh` reports success but `df -h` inside the container shows old size.
+
+**Diagnosis:**
+
+```bash
+pct config <CTID> | grep rootfs
+pvesm path <storage>:<volume>
+```
+
+**Solutions:**
+
+1. **Filesystem not resized (QCOW2 without qemu-nbd):**
+
+```bash
+apt install qemu-utils
+sudo ./expand-lxc.sh -c 100 -s 100
+```
+
+1. **Use clone-replace-disk for a fresh expansion:**
+
+```bash
+sudo ./clone-replace-disk.sh -t lxc -i 100 --size 100
+```
+
+### Insufficient pool space
+
+**Symptoms:** `E_NO_SPACE` error or LVM/ZFS resize failure.
+
+**Solution:** Use `--max` mode with a safety margin, or free space in the pool first.
+
+### Hot-expand: container reports old size after --no-restart
+
+**Solution:** Resize filesystem manually inside the container:
+
+```bash
+pct exec <CTID> -- resize2fs /dev/sda2
+pct exec <CTID> -- df -h /
+```
+
+---
+
+## expand-vm.sh Issues
+
+### VM filesystem not showing new size after expansion
+
+**Explanation:** `expand-vm.sh` expands the disk at the Proxmox/storage level. The filesystem inside the VM must be resized manually.
+
+**Solution:**
+
+```bash
+# Inside the VM
+growpart /dev/sda 1
+resize2fs /dev/sda1
+```
+
+### Hot-expand not working (--hot-expand)
+
+**Diagnosis:**
+
+```bash
+qm agent <VMID> ping
+tail -50 /var/log/expand-vm.log
+```
+
+**Solutions:**
+
+1. **Without hot-expand (safer):**
+
+```bash
+sudo ./expand-vm.sh -v 100 -s 200
+```
+
+1. **Ensure QEMU guest agent is installed** inside the VM:
+
+```bash
+apt install qemu-guest-agent
+systemctl enable --now qemu-guest-agent
+```
+
+---
+
+## shrink-vm.sh Issues
+
+### Filesystem shrink failed
+
+**Diagnosis:**
+
+```bash
+tail -80 /var/log/shrink-vm.log
+```
+
+**Solutions:**
+
+1. **Increase headroom:**
+
+```bash
+sudo ./shrink-vm.sh -v 100 -g 10
+```
+
+1. **Use libguestfs for safer shrink:**
+
+```bash
+apt install libguestfs-tools
+sudo ./shrink-vm.sh -v 100 -u
+```
+
+1. **Run filesystem check manually first:**
+
+```bash
+qm stop 100
+e2fsck -f -y /dev/pve/vm-100-disk-0
+```
+
+### Shrink reports disk is already optimal
+
+This is not an error — the calculated target is already equal to or larger than the current disk. Free space inside the VM or reduce headroom.
+
+### Usage detection returned 50% estimate
+
+**Solution:** Install `libguestfs-tools` for accurate measurement:
+
+```bash
+apt install libguestfs-tools
+sudo ./shrink-vm.sh -v 100
+```
+
+---
+
+## clone-replace-disk.sh Issues
+
+### Clone failed: LVM volume creation error
+
+**Diagnosis:**
+
+```bash
+vgs
+lvs
+```
+
+**Solution:** Free space in the VG or target a different storage:
+
+```bash
+sudo ./clone-replace-disk.sh -t lxc -i 100 -s other-storage --size 200
+```
+
+### Old disk not removed after --remove-old
+
+**Solution:** Remove manually:
+
+```bash
+pvesm free local-lvm:vm-100-disk-0
+```
+
+### VM/Container won't start after disk replace
+
+**Recovery:** Roll back to old disk (kept by default):
+
+```bash
+# For VM
+qm set <VMID> --scsi0 <old-disk-ref>,size=<N>G
+
+# For LXC
+pct set <CTID> --rootfs <old-disk-ref>,size=<N>G
+```
+
+---
+
 ## Network Issues
 
 ### Bridge Not Found
@@ -453,24 +628,36 @@ chown root:root /var/lib/lxc-to-vm/hooks/*
 
 ## Debug Mode
 
-Enable verbose debugging:
+Each script has a dedicated debug environment variable and log file:
+
+| Script | Debug Variable | Log File |
+| ------ | -------------- | -------- |
+| `lxc-to-vm.sh` | `DEBUG=1` | `/var/log/lxc-to-vm.log` |
+| `vm-to-lxc.sh` | `DEBUG=1` | `/var/log/vm-to-lxc.log` |
+| `shrink-lxc.sh` | `SHRINK_LXC_DEBUG=1` | `/var/log/shrink-lxc.log` |
+| `expand-lxc.sh` | `EXPAND_LXC_DEBUG=1` | `/var/log/expand-lxc.log` |
+| `shrink-vm.sh` | `SHRINK_VM_DEBUG=1` | `/var/log/shrink-vm.log` |
+| `expand-vm.sh` | `EXPAND_VM_DEBUG=1` | `/var/log/expand-vm.log` |
+| `clone-replace-disk.sh` | `CLONE_REPLACE_DEBUG=1` | `/var/log/clone-replace-disk.log` |
+
+### Enable debug for a specific script
 
 ```bash
-# Set debug flag
-export DEBUG=1
-
-# Run script
-sudo ./lxc-to-vm.sh -c 100 -v 200 -s local-lvm
+DEBUG=1 sudo ./lxc-to-vm.sh -c 100 -v 200 -s local-lvm
+EXPAND_LXC_DEBUG=1 sudo ./expand-lxc.sh -c 100 -a 20
+SHRINK_VM_DEBUG=1 sudo ./shrink-vm.sh -v 100
+EXPAND_VM_DEBUG=1 sudo ./expand-vm.sh -v 100 -s 200
+CLONE_REPLACE_DEBUG=1 sudo ./clone-replace-disk.sh -t lxc -i 100 --size 200
 ```
 
-Or check logs:
+### View logs in real time
 
 ```bash
-# View conversion log
 tail -f /var/log/lxc-to-vm.log
-
-# View vm-to-lxc log
-tail -f /var/log/vm-to-lxc.log
+tail -f /var/log/expand-lxc.log
+tail -f /var/log/shrink-vm.log
+tail -f /var/log/expand-vm.log
+tail -f /var/log/clone-replace-disk.log
 ```
 
 ---
@@ -479,9 +666,9 @@ tail -f /var/log/vm-to-lxc.log
 
 If issues persist:
 
-1. **Check logs:** `/var/log/lxc-to-vm.log` or `/var/log/vm-to-lxc.log`
+1. **Check the relevant log file** (see [Debug Mode](#debug-mode) for full list)
 2. **Run with `--dry-run`:** Preview without making changes
-3. **Test with `--validate-only`:** Check pre-flight conditions
+3. **Test with `--validate-only`:** Check pre-flight conditions (lxc-to-vm / vm-to-lxc)
 4. **Create issue:** Report on GitHub with:
    - Script version (`--version`)
    - Proxmox version (`pveversion`)
@@ -494,4 +681,9 @@ If issues persist:
 
 - **[lxc-to-vm.sh](lxc-to-vm)** - LXC to VM guide
 - **[vm-to-lxc.sh](vm-to-lxc)** - VM to LXC guide
+- **[shrink-lxc.sh](shrink-lxc)** - Shrink LXC disks
+- **[expand-lxc.sh](expand-lxc)** - Expand LXC disks
+- **[shrink-vm.sh](shrink-vm)** - Shrink VM disks
+- **[expand-vm.sh](expand-vm)** - Expand VM disks
+- **[clone-replace-disk.sh](clone-replace-disk)** - Clone and replace disks
 - **[Installation](Installation)** - Setup guide

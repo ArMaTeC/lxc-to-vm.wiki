@@ -17,11 +17,23 @@ Guide for programmatic control and automation of conversions using the Proxmox V
 
 ## Overview
 
-All three scripts support Proxmox VE API integration for:
+All scripts support Proxmox VE API integration and automation for:
 
 - **Cluster Operations** - Migrate containers/VMs between nodes before conversion
-- **Remote Execution** - Trigger conversions from external systems
-- **Automation** - Schedule batch conversions, integrate with CI/CD
+- **Remote Execution** - Trigger conversions and disk operations from external systems
+- **Automation** - Schedule batch conversions and disk management, integrate with CI/CD
+
+The full suite of scripts available for automation:
+
+| Script | Purpose |
+| ------ | ------- |
+| `lxc-to-vm.sh` | Convert LXC containers to KVM VMs |
+| `vm-to-lxc.sh` | Convert KVM VMs to LXC containers |
+| `shrink-lxc.sh` | Shrink LXC container disk to actual usage |
+| `expand-lxc.sh` | Expand LXC container disk |
+| `shrink-vm.sh` | Shrink VM disk to actual usage |
+| `expand-vm.sh` | Expand VM disk |
+| `clone-replace-disk.sh` | Clone and replace VM/LXC disks |
 
 ---
 
@@ -295,5 +307,10 @@ fi
 
 - **[lxc-to-vm.sh](lxc-to-vm)** - LXC to VM guide
 - **[vm-to-lxc.sh](vm-to-lxc)** - VM to LXC guide
+- **[shrink-lxc.sh](shrink-lxc)** - Shrink LXC disks
+- **[expand-lxc.sh](expand-lxc)** - Expand LXC disks
+- **[shrink-vm.sh](shrink-vm)** - Shrink VM disks
+- **[expand-vm.sh](expand-vm)** - Expand VM disks
+- **[clone-replace-disk.sh](clone-replace-disk)** - Clone and replace disks
 - **[Hooks](Hooks)** - Automation hooks
 - **[Examples](Examples)** - More automation examples
