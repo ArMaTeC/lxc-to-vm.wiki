@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: Home.md
+     Description: Home
+     License: MIT
+     ============================================================================== -->
 # Proxmox LXC ↔️ VM Converter Wiki
 
 Welcome to the comprehensive documentation for the Proxmox LXC ↔️ VM Converter suite!
@@ -38,7 +44,7 @@ This project provides bidirectional conversion between Proxmox VE LXC containers
 ## 🚀 Quick Start
 
 ```bash
-# Download all scripts into ~/lxc-to-vm
+# Download all scripts into a lxc-to-vm folder
 mkdir -p ~/lxc-to-vm && cd ~/lxc-to-vm \
   && curl -fsSL https://raw.githubusercontent.com/ArMaTeC/lxc-to-vm/main/lxc-to-vm.sh -o lxc-to-vm.sh \
   && curl -fsSL https://raw.githubusercontent.com/ArMaTeC/lxc-to-vm/main/vm-to-lxc.sh -o vm-to-lxc.sh \
@@ -73,7 +79,20 @@ sudo ./shrink-vm.sh -v 100
 sudo ./clone-replace-disk.sh -t lxc -i 100 --size 200
 ```
 
-## 📖 Documentation Structure
+## � Script Index
+
+| Script | Purpose | Docs Link |
+| --- | --- | --- |
+| `lxc-to-vm.sh` | LXC to VM conversion | [lxc-to-vm](lxc-to-vm) |
+| `vm-to-lxc.sh` | VM to LXC conversion | [vm-to-lxc](vm-to-lxc) |
+| `shrink-lxc.sh` | Shrink LXC container disk | [shrink-lxc](shrink-lxc) |
+| `expand-lxc.sh` | Expand LXC container disk | [expand-lxc](expand-lxc) |
+| `shrink-vm.sh` | Shrink VM disk | [shrink-vm](shrink-vm) |
+| `expand-vm.sh` | Expand VM disk | [expand-vm](expand-vm) |
+| `clone-replace-disk.sh` | Clone and replace disk | [clone-replace-disk](clone-replace-disk) |
+| `test-remote-pve.sh` | Remote PVE testing | [test-remote-pve](test-remote-pve) |
+
+## �📖 Documentation Structure
 
 ### Getting Started
 
@@ -90,6 +109,7 @@ sudo ./clone-replace-disk.sh -t lxc -i 100 --size 200
 - **shrink-vm.sh** - VM disk shrink guide
 - **expand-vm.sh** - VM disk expansion guide
 - **clone-replace-disk.sh** - Disk clone and replace guide
+- **test-remote-pve.sh** - Automated remote PVE testing guide
 
 ### Advanced Topics
 

@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: expand-vm.md
+     Description: Expand vm
+     License: MIT
+     ============================================================================== -->
 # expand-vm.sh Guide
 
 Documentation for expanding a VM's disk in Proxmox VE.
@@ -143,6 +149,22 @@ sudo ./expand-vm.sh -v 100 -a 50 --dry-run
 - **Safety margins** on `--max` mode reserve pool space (default: 10GB or 5%)
 - **Minimum disk size** of 2GB is enforced
 - **Confirmation prompt** before destructive operations (bypass with `--force`)
+
+---
+
+## Internal Functions
+
+| Function | Description |
+| -------- | ----------- |
+| `get_pool_free_space()` | Queries free space in the VM's storage pool |
+| `get_pool_total_size()` | Queries total capacity of the storage pool |
+| `calculate_target_size()` | Resolves the expansion mode into a concrete target GB value |
+| `error_reason_and_fix()` | Maps a failed command to a human-readable reason and fix suggestion |
+| `error_exit_code()` | Maps a failed command to a structured exit code |
+| `on_error()` | Global ERR trap; logs context, reason, fix, and exits with mapped code |
+| `usage()` | Prints full help text |
+| `debug()` | Logs debug messages (when `EXPAND_VM_DEBUG=1`) |
+| `verbose()` | Logs verbose messages to the log file |
 
 ---
 

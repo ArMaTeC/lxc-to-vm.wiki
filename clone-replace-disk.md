@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: clone-replace-disk.md
+     Description: Clone replace disk
+     License: MIT
+     ============================================================================== -->
 # clone-replace-disk.sh Guide
 
 Documentation for cloning and replacing VM or LXC container disks in Proxmox VE.
@@ -149,6 +155,19 @@ Or use `--remove-old` to do this automatically (use with caution — irreversibl
 ```bash
 sudo ./clone-replace-disk.sh -t lxc -i 100 --size 200 --remove-old
 ```
+
+---
+
+## Internal Functions
+
+| Function | Description |
+| -------- | ----------- |
+| `error_reason_and_fix()` | Maps a failed command to a human-readable reason and fix suggestion |
+| `error_exit_code()` | Maps a failed command to a structured exit code |
+| `on_error()` | Global ERR trap; attempts rollback of config, then exits with mapped code |
+| `usage()` | Prints full help text |
+| `debug()` | Logs debug messages (when `CLONE_REPLACE_DEBUG=1`) |
+| `verbose()` | Logs verbose messages to the log file |
 
 ---
 

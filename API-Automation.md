@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: API-Automation.md
+     Description: 'Source Container ID'
+     License: MIT
+     ============================================================================== -->
 # API & Automation
 
 Guide for programmatic control and automation of conversions using the Proxmox VE API.
@@ -57,7 +63,7 @@ pveum user token add root@pam converter --privsep=0
 ### Required Privileges
 
 | Privilege | Purpose |
-|-----------|---------|
+| --------- | ------- |
 | `VM.Audit` | Read VM configuration |
 | `VM.Config.Disk` | Modify VM disks |
 | `VM.PowerMgmt` | Start/stop VMs |
@@ -102,7 +108,7 @@ sudo ./vm-to-lxc.sh -v 200 -c 100 -s local-lvm \
 ### API Arguments
 
 | Argument | Description | Example |
-|----------|-------------|---------|
+| -------- | ----------- | ------- |
 | `--api-host` | Proxmox API hostname | `proxmox.example.com` |
 | `--api-token` | API token string | `user@realm!tokenid=uuid` |
 | `--api-user` | API user (optional) | `root@pam` |
@@ -299,6 +305,70 @@ if qm agent $VMID ping 2>/dev/null; then
 else
     echo "❌ VM $VMID health check failed"
 fi
+```
+
+### Shrink + Convert Pipeline
+
+Automate the shrink-before-convert workflow:
+
+```bash
+#!/bin/bash
+# shrink-and-convert.sh
+
+CTID=100
+VMID=200
+STORAGE="local-lvm"
+
+echo "Shrinking CT $CTID..."
+sudo ./shrink-lxc.sh -c $CTID --force
+
+echo "Converting CT $CTID to VM $VMID..."
+sudo ./lxc-to-vm.sh -c $CTID -v $VMID -s $STORAGE --start
+
+echo "Done: CT $CTID → VM $VMID"
+```
+
+### Bulk VM Disk Expansion
+
+```bash
+#!/bin/bash
+# expand-all-vms.sh - Add 20GB to a list of VMs
+
+VMIDS=(100 101 102 103)
+
+for VMID in "${VMIDS[@]}"; do
+    echo "Expanding VM $VMID by 20GB..."
+    sudo ./expand-vm.sh -v $VMID -a 20 --force
+done
+```
+
+### Automated Disk Shrink Before Migration
+
+```bash
+#!/bin/bash
+# shrink-vm-for-migration.sh
+
+VMID=200
+
+echo "Shrinking VM $VMID..."
+sudo ./shrink-vm.sh -v $VMID --force
+
+echo "Current disk after shrink:"
+qm config $VMID | grep -E '^(scsi|virtio|ide)0'
+```
+
+### Disk Clone and Replace (CI/CD fix step)
+
+```bash
+#!/bin/bash
+# fix-guest-disk-size.sh
+
+TYPE="lxc"   # or "vm"
+ID=100
+NEW_SIZE=200
+
+echo "Cloning and replacing disk for $TYPE $ID to ${NEW_SIZE}GB..."
+sudo ./clone-replace-disk.sh -t $TYPE -i $ID --size $NEW_SIZE --force
 ```
 
 ---

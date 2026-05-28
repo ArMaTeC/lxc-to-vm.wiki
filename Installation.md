@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: Installation.md
+     Description: Installation
+     License: MIT
+     ============================================================================== -->
 # Installation Guide
 
 Complete installation and setup guide for the Proxmox LXC ↔️ VM Converter suite.
@@ -45,7 +51,7 @@ The scripts automatically install required packages:
 | `qemu-utils` | Disk image handling (qemu-img, qemu-nbd) |
 | `parted` | Partition management |
 | `kpartx` | Partition mapping |
-| `libguestfs-tools` | VM disk inspection and shrink |
+| `libguestfs-tools` | VM disk inspection |
 | `util-linux` | Block device utilities |
 | `ncurses-bin` | Dialog/TUI support |
 | `curl` | API calls |
@@ -176,6 +182,7 @@ chmod 644 /var/log/lxc-to-vm.log /var/log/vm-to-lxc.log
 
 # Optional: Install example hooks
 cp -r examples/hooks/* /var/lib/lxc-to-vm/hooks/ 2>/dev/null || true
+cp -r examples-vm-to-lxc/hooks/* /var/lib/vm-to-lxc/hooks/ 2>/dev/null || true
 ```
 
 ### PATH Configuration

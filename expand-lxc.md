@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: expand-lxc.md
+     Description: Expand lxc
+     License: MIT
+     ============================================================================== -->
 # expand-lxc.sh Guide
 
 Documentation for expanding an LXC container's root disk in Proxmox VE.
@@ -151,6 +157,22 @@ Example output:
 - **Safety margins** on `--max` mode reserve pool space (default: 10GB or 5%)
 - **Filesystem integrity check** (`e2fsck`) runs after expansion
 - **Minimum disk size** of 2GB is enforced
+
+---
+
+## Internal Functions
+
+| Function | Description |
+| -------- | ----------- |
+| `get_pool_free_space()` | Queries free space in the container's storage pool (LVM, ZFS, or directory) |
+| `get_pool_total_size()` | Queries total capacity of the storage pool |
+| `calculate_target_size()` | Resolves the expansion mode into a concrete target GB value |
+| `error_reason_and_fix()` | Maps a failed command to a human-readable reason and fix suggestion |
+| `error_exit_code()` | Maps a failed command to a structured exit code |
+| `on_error()` | Global ERR trap; logs context, reason, fix, and exits with mapped code |
+| `usage()` | Prints full help text |
+| `debug()` | Logs debug messages (when `EXPAND_LXC_DEBUG=1`) |
+| `verbose()` | Logs verbose messages to the log file |
 
 ---
 

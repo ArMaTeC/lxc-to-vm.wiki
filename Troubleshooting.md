@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: Troubleshooting.md
+     Description: Troubleshooting
+     License: MIT
+     ============================================================================== -->
 # Troubleshooting Guide
 
 Common issues and solutions for the Proxmox LXC ↔️ VM Converter suite.
@@ -339,7 +345,10 @@ echo "nbd" >> /etc/modules
 **Diagnosis:**
 
 ```bash
+# Check the rootfs config
 pct config <CTID> | grep rootfs
+
+# Check actual LV/volume size
 pvesm path <storage>:<volume>
 ```
 
@@ -348,7 +357,10 @@ pvesm path <storage>:<volume>
 1. **Filesystem not resized (QCOW2 without qemu-nbd):**
 
 ```bash
+# Install qemu-utils for qemu-nbd support
 apt install qemu-utils
+
+# Then re-run expansion
 sudo ./expand-lxc.sh -c 100 -s 100
 ```
 
@@ -362,11 +374,21 @@ sudo ./clone-replace-disk.sh -t lxc -i 100 --size 100
 
 **Symptoms:** `E_NO_SPACE` error or LVM/ZFS resize failure.
 
+**Diagnosis:**
+
+```bash
+pvesm status
+vgs        # For LVM
+zpool list # For ZFS
+```
+
 **Solution:** Use `--max` mode with a safety margin, or free space in the pool first.
 
 ### Hot-expand: container reports old size after --no-restart
 
-**Solution:** Resize filesystem manually inside the container:
+**Symptoms:** `--no-restart` used but filesystem not growing.
+
+**Solution:** The filesystem resize happens inside the container. After hot-expand completes, verify:
 
 ```bash
 pct exec <CTID> -- resize2fs /dev/sda2
@@ -379,28 +401,37 @@ pct exec <CTID> -- df -h /
 
 ### VM filesystem not showing new size after expansion
 
-**Explanation:** `expand-vm.sh` expands the disk at the Proxmox/storage level. The filesystem inside the VM must be resized manually.
+**Symptoms:** `expand-vm.sh` completes but `df -h` inside VM shows old size.
+
+**Explanation:** `expand-vm.sh` expands the disk at the Proxmox/storage level. The filesystem inside the VM must be resized manually (or the OS must support auto-grow via cloud-init/growpart).
 
 **Solution:**
 
 ```bash
 # Inside the VM
-growpart /dev/sda 1
-resize2fs /dev/sda1
+growpart /dev/sda 1         # Expand the partition
+resize2fs /dev/sda1         # Resize ext4 filesystem
+# For XFS:
+xfs_growfs /                # Resize XFS filesystem
 ```
 
 ### Hot-expand not working (--hot-expand)
 
+**Symptoms:** QEMU monitor command fails or VM doesn't see new size.
+
 **Diagnosis:**
 
 ```bash
+# Check qemu-guest-agent is running inside VM
 qm agent <VMID> ping
+
+# View expand-vm log
 tail -50 /var/log/expand-vm.log
 ```
 
 **Solutions:**
 
-1. **Without hot-expand (safer):**
+1. **Without hot-expand (safer):** Stop VM, expand, restart:
 
 ```bash
 sudo ./expand-vm.sh -v 100 -s 200
@@ -409,6 +440,7 @@ sudo ./expand-vm.sh -v 100 -s 200
 1. **Ensure QEMU guest agent is installed** inside the VM:
 
 ```bash
+# Debian/Ubuntu
 apt install qemu-guest-agent
 systemctl enable --now qemu-guest-agent
 ```
@@ -418,6 +450,8 @@ systemctl enable --now qemu-guest-agent
 ## shrink-vm.sh Issues
 
 ### Filesystem shrink failed
+
+**Symptoms:** `resize2fs` error, or `Filesystem shrink failed` message.
 
 **Diagnosis:**
 
@@ -443,15 +477,23 @@ sudo ./shrink-vm.sh -v 100 -u
 1. **Run filesystem check manually first:**
 
 ```bash
+# Mount disk and run e2fsck
 qm stop 100
+# Identify disk path
+qm config 100 | grep -E '^(scsi|virtio|ide)0'
+pvesm path local-lvm:vm-100-disk-0
 e2fsck -f -y /dev/pve/vm-100-disk-0
 ```
 
 ### Shrink reports disk is already optimal
 
-This is not an error — the calculated target is already equal to or larger than the current disk. Free space inside the VM or reduce headroom.
+**Symptoms:** `Disk is already optimal size. No shrink needed.`
+
+This is not an error — the calculated target (usage + margin + headroom) is already equal to or larger than the current disk. Reduce headroom or free space inside the VM first.
 
 ### Usage detection returned 50% estimate
+
+**Symptoms:** Warning: `Could not determine actual usage. Estimating X GB (50% of current).`
 
 **Solution:** Install `libguestfs-tools` for accurate measurement:
 
@@ -466,14 +508,16 @@ sudo ./shrink-vm.sh -v 100
 
 ### Clone failed: LVM volume creation error
 
+**Symptoms:** `Failed to create LVM volume` or `lvcreate` error.
+
 **Diagnosis:**
 
 ```bash
-vgs
-lvs
+vgs   # Check VG free space
+lvs   # List existing volumes
 ```
 
-**Solution:** Free space in the VG or target a different storage:
+**Solution:** Free space in the VG or target a different storage with more space:
 
 ```bash
 sudo ./clone-replace-disk.sh -t lxc -i 100 -s other-storage --size 200
@@ -481,13 +525,25 @@ sudo ./clone-replace-disk.sh -t lxc -i 100 -s other-storage --size 200
 
 ### Old disk not removed after --remove-old
 
-**Solution:** Remove manually:
+**Symptoms:** Script reports old disk removed, but `pvesm status` still shows it.
+
+**Solution:** Remove manually using `pvesm free`:
 
 ```bash
 pvesm free local-lvm:vm-100-disk-0
 ```
 
 ### VM/Container won't start after disk replace
+
+**Symptoms:** VM/container fails to start with new disk.
+
+**Diagnosis:**
+
+```bash
+# Check new disk is attached
+qm config <VMID> | grep -E '^(scsi|virtio|ide)0'
+pct config <CTID> | grep rootfs
+```
 
 **Recovery:** Roll back to old disk (kept by default):
 
@@ -643,10 +699,19 @@ Each script has a dedicated debug environment variable and log file:
 ### Enable debug for a specific script
 
 ```bash
+# lxc-to-vm
 DEBUG=1 sudo ./lxc-to-vm.sh -c 100 -v 200 -s local-lvm
+
+# expand-lxc
 EXPAND_LXC_DEBUG=1 sudo ./expand-lxc.sh -c 100 -a 20
+
+# shrink-vm
 SHRINK_VM_DEBUG=1 sudo ./shrink-vm.sh -v 100
+
+# expand-vm
 EXPAND_VM_DEBUG=1 sudo ./expand-vm.sh -v 100 -s 200
+
+# clone-replace-disk
 CLONE_REPLACE_DEBUG=1 sudo ./clone-replace-disk.sh -t lxc -i 100 --size 200
 ```
 

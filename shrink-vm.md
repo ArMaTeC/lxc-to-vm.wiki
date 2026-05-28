@@ -1,3 +1,9 @@
+<!-- ==============================================================================
+     ### lxc-to-vm file header ###
+     File: shrink-vm.md
+     Description: Shrink vm
+     License: MIT
+     ============================================================================== -->
 # shrink-vm.sh Guide
 
 Documentation for shrinking a VM's disk to its actual usage in Proxmox VE.
@@ -118,6 +124,19 @@ sudo ./shrink-vm.sh -v 100 --dry-run
 - **Minimum 2GB disk size** is enforced
 - **Confirmation prompt** before destructive operations
 - **VM restarted** automatically after shrink (if it was running)
+
+---
+
+## Internal Functions
+
+| Function | Description |
+| -------- | ----------- |
+| `error_reason_and_fix()` | Maps a failed command to a human-readable reason and fix suggestion |
+| `error_exit_code()` | Maps a failed command to a structured exit code |
+| `on_error()` | Global ERR trap; logs context, reason, fix, and exits with mapped code |
+| `usage()` | Prints full help text |
+| `debug()` | Logs debug messages (when `SHRINK_VM_DEBUG=1`) |
+| `verbose()` | Logs verbose messages to the log file |
 
 ---
 
