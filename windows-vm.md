@@ -79,7 +79,7 @@ You can override auto-detection with `--os-type windows` or `--os-type linux`.
 ## Tool Paths
 
 | Operation | Primary Tool | Fallback Tool |
-|-----------|-------------|---------------|
+| ----------- | ------------- | --------------- |
 | Shrink | `virt-resize` (libguestfs) | `ntfsresize` |
 | Expand (offline) | `virt-resize` (libguestfs) | `ntfsresize` |
 | Expand (hot) | QEMU monitor `block_resize` | N/A |
